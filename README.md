@@ -1,8 +1,12 @@
-# Subomatic
+<p align="center"><img src="docs/images/icon.png" width="128" alt="Subomatic icon"></p>
+
+<h1 align="center">Subomatic</h1>
 
 Fully-automatic subtitle synchronization — re-time an out-of-sync subtitle to a
 video/audio track's speech, or to a reference subtitle. No manual anchor points.
 One shared Rust core targets a CLI, the browser (WASM), and (later) desktop apps.
+
+<p align="center"><img src="docs/images/web-app.png" width="800" alt="Subomatic in the browser, ready for a subtitle and a video"></p>
 
 ## What works today
 
