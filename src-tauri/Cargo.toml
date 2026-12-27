@@ -36,4 +36,4 @@ serde_json = "1"
 # Already in the lock as a transitive Tauri dep, so this pins the same version
 # without a fresh resolve. Gated below so non-macOS builds never see it.
 [target.'cfg(target_os = "macos")'.dependencies]
-window-vibrancy = "0.6"
+window-vibrancy = "0.8"
