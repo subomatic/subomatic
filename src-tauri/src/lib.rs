@@ -215,7 +215,9 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             {
                 use tauri::Manager;
-                use window_vibrancy::{apply_vibrancy, NSVisualEffectMaterial, NSVisualEffectState};
+                use window_vibrancy::{
+                    apply_vibrancy, NSVisualEffectMaterial, NSVisualEffectState,
+                };
 
                 let window = _app
                     .get_webview_window("main")
@@ -284,7 +286,16 @@ mod tests {
     #[test]
     fn rejects_bad_fps_and_sample_rate() {
         assert!(sync_to_reference_impl(A_CUE, "srt", REF, "srt", 0.0, "", &mut ignore).is_err());
-        assert!(sync_to_audio_impl(A_CUE, "srt", &[0.1, 0.2], 0, 25.0, "", "energy", &mut ignore)
-            .is_err());
+        assert!(sync_to_audio_impl(
+            A_CUE,
+            "srt",
+            &[0.1, 0.2],
+            0,
+            25.0,
+            "",
+            "energy",
+            &mut ignore
+        )
+        .is_err());
     }
 }
