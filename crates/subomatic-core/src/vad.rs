@@ -209,7 +209,7 @@ impl Vad for EarshotVad {
         let num_frames = (audio.len() / FRAME).max(1);
         let mut spans: Vec<Span> = Vec::new();
         let mut run_start: Option<usize> = None;
-        for (idx, frame) in audio.chunks_exact(FRAME).enumerate() {
+        for (idx, frame) in audio.as_chunks::<FRAME>().0.iter().enumerate() {
             let speech = detector.predict_f32(frame) > self.threshold;
             match (speech, run_start) {
                 (true, None) => run_start = Some(idx),
