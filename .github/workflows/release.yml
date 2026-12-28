@@ -28,11 +28,9 @@ jobs:
         include:
           - os: macos-latest # arm64 runner → native arm64 build
             target: aarch64-apple-darwin
-          - os: macos-13 # x64 runner → native x64 build (libav links cleanly)
-            target: x86_64-apple-darwin
           - os: windows-latest
             target: x86_64-pc-windows-msvc
-          - os: ubuntu-22.04 # ffmpeg 4.4, matching the `ffmpeg-the-third` range
+          - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
     runs-on: ${{ matrix.os }}
     # Set to 'true' only when ALL Trusted Signing secrets exist, so the optional
@@ -78,17 +76,18 @@ jobs:
       - name: Install libav + libclang (Windows, LGPL prebuilt)
         if: runner.os == 'Windows'
         shell: bash
-        # NOTE: this pulls a rolling prebuilt to produce *dev* binaries. For a
+        # NOTE: this pulls a rolling prebuilt of the 9.1 branch (not master, which
+        # can run ahead of `ffmpeg-the-third`) to produce *dev* binaries. For a
         # reproducible, auditable release, pin this to your own `--disable-gpl`
         # libav build and verify its checksum (see PACKAGING.md). The guards below
         # fail the job loudly if the download or archive layout is unexpected.
         run: |
           set -euo pipefail
           choco install -y llvm
-          url="https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl-shared.zip"
+          url="https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.1-latest-win64-lgpl-shared-9.1.zip"
           curl -fL -o ffmpeg.zip "$url" || { echo "::error::failed to download libav from $url"; exit 1; }
           7z x ffmpeg.zip -offmpeg-dist
-          FF=$(echo "$(pwd)"/ffmpeg-dist/ffmpeg-*-lgpl-shared)
+          FF=$(echo "$(pwd)"/ffmpeg-dist/ffmpeg-*-lgpl-shared*)
           if [ ! -f "$FF/bin/ffmpeg.exe" ]; then
             echo "::error::unexpected libav archive layout (no bin/ffmpeg.exe under $FF)"; exit 1
           fi

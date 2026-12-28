@@ -43,7 +43,7 @@ prudent (same caveat as the clean-room engine).
 ## 3. Desktop apps — Mac App Store & Windows
 
 **CLI binary builds are already automated:** push a tag `vX.Y.Z` and
-`.github/workflows/release.yml` builds macOS (arm64/x64), Windows (x64), and
+`.github/workflows/release.yml` builds macOS (arm64), Windows (x64), and
 Linux (x64) binaries. macOS and Windows each have an optional, secrets-gated
 signing step; configure the secrets to activate it:
 

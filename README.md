@@ -69,8 +69,8 @@ involved. One-time setup: in *Settings → Pages*, set the source to
 
 ## Build & test
 
-The CLI links libav, so building it needs libav + libclang installed (the core
-and WASM crates have no such dependency):
+The CLI links libav, so building it needs libav (ffmpeg 5.1 or newer) + libclang
+installed (the core and WASM crates have no such dependency):
 
 ```sh
 # macOS (Homebrew):  brew install ffmpeg pkg-config llvm
