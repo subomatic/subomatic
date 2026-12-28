@@ -8,13 +8,18 @@
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <!-- Drag region under the overlay traffic lights. Interactive controls
-         inside the app opt back out with `-webkit-app-region: no-drag`. -->
-    <div class="titlebar" data-tauri-drag-region>
-      <span class="titlebar-title" data-tauri-drag-region>Subomatic</span>
-    </div>
+    <!-- Drag region under the overlay title bar. macOS draws the window title
+         itself, next to the traffic lights, so there is no text here. -->
+    <div class="titlebar" data-tauri-drag-region></div>
 
     <main class="app">
+      <!-- Shown by update.js when a newer version is available. -->
+      <div id="update-banner" class="update hidden">
+        <span id="update-text" role="status" aria-live="polite"></span>
+        <button type="button" id="update-install" class="btn-secondary">Install &amp; restart</button>
+        <button type="button" id="update-later" class="btn-link">Later</button>
+      </div>
+
       <form id="sync-form" class="app-form">
         <div class="field">
           <label for="subtitle">Subtitle to fix</label>
@@ -110,8 +115,15 @@
           Download synced subtitle
         </button>
       </form>
+
+      <footer class="app-footer">
+        <span id="app-version"></span>
+        <button type="button" id="check-updates" class="btn-link">Check for updates</button>
+        <span id="check-result" role="status" aria-live="polite"></span>
+      </footer>
     </main>
 
     <script src="app.js" defer></script>
+    <script src="update.js" defer></script>
   </body>
 </html>

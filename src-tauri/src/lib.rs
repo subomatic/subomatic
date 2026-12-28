@@ -203,6 +203,13 @@ fn parse(text: &str, format: &str, fps: f64) -> Result<Subtitle, String> {
     Subtitle::parse(format, text, fps).map_err(|e| e.to_string())
 }
 
+/// Relaunch the app. Installing an update swaps the app on disk but leaves this
+/// process running the old version, so the frontend calls this afterwards.
+#[tauri::command]
+fn restart_app(app: AppHandle) {
+    app.request_restart();
+}
+
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -232,7 +239,11 @@ pub fn run() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![sync_to_reference, sync_to_audio])
+        .invoke_handler(tauri::generate_handler![
+            sync_to_reference,
+            sync_to_audio,
+            restart_app
+        ])
         .run(tauri::generate_context!())
         .expect("error while running Subomatic desktop");
 }
