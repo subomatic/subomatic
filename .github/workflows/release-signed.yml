@@ -34,7 +34,7 @@ jobs:
     runs-on: macos-latest        # arm64 — matches the darwin-aarch64 artifact
     environment: release         # optional: add required reviewers in Settings → Environments
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Cache the Cargo workspace (subomatic-core + the Tauri desktop crate).
       - uses: Swatinem/rust-cache@v2
@@ -42,7 +42,7 @@ jobs:
           key: signed-release-desktop
 
       - name: Setup Node + Tauri CLI
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
       - run: npm ci
