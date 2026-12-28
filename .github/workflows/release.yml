@@ -55,7 +55,7 @@ jobs:
         secrets.APPLE_APP_PASSWORD != '' &&
         secrets.APPLE_TEAM_ID != '' }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       # Pinned to a commit SHA (supply-chain hardening); `# stable` records the
       # tracked channel. This job can access the signing secrets, so a mutable
       # action ref would be especially risky here. Bump the SHA deliberately.
@@ -112,7 +112,7 @@ jobs:
       # it.salamacchine.subomatic — see PACKAGING.md — and is not wired here.)
       - name: Import Developer ID cert (macOS, if configured)
         if: runner.os == 'macOS' && env.MACOS_SIGNING_ENABLED == 'true'
-        uses: apple-actions/import-codesign-certs@v3
+        uses: apple-actions/import-codesign-certs@v7
         with:
           p12-file-base64: ${{ secrets.APPLE_CERTIFICATE }}
           p12-password: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
@@ -140,7 +140,7 @@ jobs:
       # action's latest version and input names against its README before use.
       - name: Sign the Windows binary (optional, if configured)
         if: runner.os == 'Windows' && env.WINDOWS_SIGNING_ENABLED == 'true'
-        uses: azure/trusted-signing-action@v0.5.9
+        uses: azure/trusted-signing-action@v2.0.0
         with:
           azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
@@ -154,7 +154,7 @@ jobs:
           timestamp-rfc3161: http://timestamp.acs.microsoft.com
           timestamp-digest: SHA256
       - name: Upload binary
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: subomatic-${{ matrix.target }}
           if-no-files-found: error
