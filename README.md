@@ -4,7 +4,7 @@
 
 Fully-automatic subtitle synchronization — re-time an out-of-sync subtitle to a
 video/audio track's speech, or to a reference subtitle. No manual anchor points.
-One shared Rust core targets a CLI, the browser (WASM), and (later) desktop apps.
+One shared Rust core targets a CLI, the browser (WASM), and a Mac app.
 
 <p align="center"><img src="docs/images/web-app.png" width="800" alt="Subomatic in the browser, ready for a subtitle and a video"></p>
 
@@ -20,6 +20,8 @@ One shared Rust core targets a CLI, the browser (WASM), and (later) desktop apps
   audio/video file (MKV/MP4/AC-3/DTS/AAC/MP3/FLAC/…), decoded by FFI-linking libav.
 - **Web** — a browser app over the WASM core; WebAudio decodes the media in-page,
   so any format your browser can play drives the sync. Nothing is uploaded.
+- **Mac app** — the same engine, native, for Apple silicon. Your files stay on your
+  Mac. The app only goes online to ask GitHub whether there is a newer version.
 
 ## Workspace
 

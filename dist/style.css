@@ -87,18 +87,6 @@ body {
   -webkit-app-region: drag;
   app-region: drag;
   height: 38px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  /* Leave room on the left for the overlaid traffic-light buttons. */
-  padding: 0 12px 0 78px;
-  flex: none;
-}
-.titlebar-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--muted);
-  letter-spacing: 0.01em;
 }
 
 /* ---- App body ---- */
@@ -282,6 +270,52 @@ button[type="submit"]:disabled {
 }
 .btn-secondary:hover {
   background: var(--control-hover);
+}
+
+/* ---- Text button (update "Later", footer "Check for updates") ---- */
+.btn-link {
+  padding: 0;
+  font: inherit;
+  color: var(--tint);
+  background: none;
+  border: 0;
+  cursor: default;
+  -webkit-app-region: no-drag;
+}
+.btn-link:hover {
+  text-decoration: underline;
+}
+.btn-link:disabled,
+.btn-secondary:disabled {
+  opacity: 0.5;
+}
+
+/* ---- Update banner + footer ---- */
+.update {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 7px 10px;
+  font-size: 12px;
+  background: var(--control);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+}
+.update span {
+  flex: 1;
+  min-width: 0;
+}
+.update .btn-secondary {
+  padding: 3px 11px;
+  font-size: 12px;
+}
+.app-footer {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 11px;
+  color: var(--muted);
 }
 
 .hidden {
