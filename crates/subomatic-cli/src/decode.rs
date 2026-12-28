@@ -18,14 +18,14 @@ use ffmpeg::format::sample::Type as SampleType;
 use ffmpeg::format::Sample;
 use ffmpeg::frame::Audio as Frame;
 use ffmpeg::media::Type as MediaType;
-use ffmpeg::ChannelLayout;
+use ffmpeg::{ChannelLayout, ChannelOrder};
 use ffmpeg_the_third as ffmpeg;
 
 /// Decode the audio at `path` to a mono f32 signal, with its sample rate.
 pub fn decode(path: &Path) -> Result<(Vec<f32>, u32), Box<dyn Error>> {
     ffmpeg::init()?;
 
-    let mut input = ffmpeg::format::input(&path)?;
+    let mut input = ffmpeg::format::input(path)?;
     let stream = input
         .streams()
         .best(MediaType::Audio)
@@ -44,7 +44,10 @@ pub fn decode(path: &Path) -> Result<(Vec<f32>, u32), Box<dyn Error>> {
     // source rate (the VAD is rate-aware, so no rate conversion is needed).
     let mut resampler: Option<ffmpeg::software::resampling::Context> = None;
     let mut mono: Vec<f32> = Vec::new();
-    for (stream, packet) in input.packets() {
+    for item in input.packets() {
+        // Skip a packet that can't be read (a damaged spot in the file) and carry
+        // on with the rest; the iterator ends by itself at the end of the file.
+        let Ok((stream, packet)) = item else { continue };
         if stream.index() == stream_index {
             decoder.send_packet(&packet)?;
             drain(&mut decoder, &mut resampler, &mut mono)?;
@@ -78,19 +81,24 @@ fn drain(
     // send_packet / send_eof / resampler calls propagate hard errors, so ending
     // the loop on the first Err is the standard, safe drain pattern.
     while decoder.receive_frame(&mut decoded).is_ok() {
-        // Some decoders leave the channel layout unset; fill it with libav's
-        // canonical default for that channel count (the mapping libav itself
-        // assumes), so it matches the resampler's input and stays constant across
-        // frames. If a later frame's spec genuinely differs, the resampler returns
+        // Some decoders give only a channel count, or a layout outside libav's
+        // native order; use libav's canonical default for that count (the mapping
+        // libav itself assumes), so it matches the resampler's input and stays
+        // constant across frames. A count with no default can't be downmixed: say
+        // so here, because the resampler bindings panic on a layout with no mask. If a later frame's spec genuinely differs, the resampler returns
         // AVERROR_INPUT_CHANGED below and we surface it as an error rather than
         // silently mixing garbage.
-        if decoded.channel_layout().is_empty() {
-            decoded.set_channel_layout(ChannelLayout::default(decoded.channels() as i32));
+        if decoded.ch_layout().order() != ChannelOrder::Native {
+            let layout = ChannelLayout::default_for_channels(decoded.ch_layout().channels());
+            if layout.order() != ChannelOrder::Native {
+                return Err(ffmpeg::Error::InvalidData);
+            }
+            decoded.set_ch_layout(layout);
         }
         if resampler.is_none() {
-            *resampler = Some(ffmpeg::software::resampling::Context::get(
+            *resampler = Some(ffmpeg::software::resampling::Context::get2(
                 decoded.format(),
-                decoded.channel_layout(),
+                decoded.ch_layout(),
                 decoded.rate(),
                 Sample::F32(SampleType::Packed),
                 ChannelLayout::MONO,
@@ -111,19 +119,19 @@ fn drain(
 mod tests {
     use super::*;
 
-    /// A tiny 16-bit mono PCM WAV with two samples at 8 kHz.
-    fn tiny_wav() -> Vec<u8> {
-        let data: [i16; 2] = [0, 16_384];
+    /// A tiny 16-bit PCM WAV at 8 kHz, `data` interleaved over `channels`. Its
+    /// plain `fmt ` chunk names no channel layout, only the count.
+    fn tiny_wav(channels: u16, data: &[i16]) -> Vec<u8> {
         let mut v = Vec::new();
         v.extend_from_slice(b"RIFF");
         v.extend_from_slice(&((36 + data.len() * 2) as u32).to_le_bytes());
         v.extend_from_slice(b"WAVEfmt ");
         v.extend_from_slice(&16u32.to_le_bytes());
         v.extend_from_slice(&1u16.to_le_bytes()); // PCM
-        v.extend_from_slice(&1u16.to_le_bytes()); // mono
+        v.extend_from_slice(&channels.to_le_bytes());
         v.extend_from_slice(&8_000u32.to_le_bytes()); // sample rate
-        v.extend_from_slice(&16_000u32.to_le_bytes()); // byte rate
-        v.extend_from_slice(&2u16.to_le_bytes()); // block align
+        v.extend_from_slice(&(16_000 * u32::from(channels)).to_le_bytes()); // byte rate
+        v.extend_from_slice(&(2 * channels).to_le_bytes()); // block align
         v.extend_from_slice(&16u16.to_le_bytes()); // bits per sample
         v.extend_from_slice(b"data");
         v.extend_from_slice(&((data.len() * 2) as u32).to_le_bytes());
@@ -133,17 +141,41 @@ mod tests {
         v
     }
 
-    #[test]
-    fn decodes_a_wav_file_via_libav() {
-        let path =
-            std::env::temp_dir().join(format!("subomatic_decode_{}.wav", std::process::id()));
-        std::fs::write(&path, tiny_wav()).unwrap();
+    /// Decode `wav` through a temporary file; `name` keeps parallel tests apart.
+    fn decode_bytes(name: &str, wav: &[u8]) -> Result<(Vec<f32>, u32), Box<dyn Error>> {
+        let path = std::env::temp_dir().join(format!(
+            "subomatic_decode_{name}_{}.wav",
+            std::process::id()
+        ));
+        std::fs::write(&path, wav).unwrap();
         let result = decode(&path);
         std::fs::remove_file(&path).ok();
-        let (samples, rate) = result.unwrap();
+        result
+    }
+
+    #[test]
+    fn decodes_a_wav_file_via_libav() {
+        let (samples, rate) = decode_bytes("mono", &tiny_wav(1, &[0, 16_384])).unwrap();
         assert_eq!(rate, 8_000);
         assert_eq!(samples.len(), 2);
         assert!((samples[1] - 0.5).abs() < 1e-3); // 16384 / 32768
+    }
+
+    #[test]
+    fn downmixes_stereo_to_mono() {
+        let wav = tiny_wav(2, &[0, 0, 16_384, 16_384, 16_384, 0]);
+        let (samples, _) = decode_bytes("stereo", &wav).unwrap();
+        assert_eq!(samples.len(), 3);
+        // Silence stays silent, and both channels count, equally (how loud the mix
+        // comes out is libav's choice).
+        assert_eq!(samples[0], 0.0);
+        assert!(samples[2] > 0.1);
+        assert!((samples[1] - 2.0 * samples[2]).abs() < 1e-3);
+    }
+
+    #[test]
+    fn a_channel_count_without_a_standard_layout_is_an_error_not_a_panic() {
+        assert!(decode_bytes("nine", &tiny_wav(9, &[0; 18])).is_err());
     }
 
     #[test]

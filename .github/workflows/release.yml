@@ -28,11 +28,9 @@ jobs:
         include:
           - os: macos-latest # arm64 runner → native arm64 build
             target: aarch64-apple-darwin
-          - os: macos-13 # x64 runner → native x64 build (libav links cleanly)
-            target: x86_64-apple-darwin
           - os: windows-latest
             target: x86_64-pc-windows-msvc
-          - os: ubuntu-22.04 # ffmpeg 4.4, matching the `ffmpeg-the-third` range
+          - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
     runs-on: ${{ matrix.os }}
     # Set to 'true' only when ALL Trusted Signing secrets exist, so the optional
@@ -78,17 +76,23 @@ jobs:
       - name: Install libav + libclang (Windows, LGPL prebuilt)
         if: runner.os == 'Windows'
         shell: bash
-        # NOTE: this pulls a rolling prebuilt to produce *dev* binaries. For a
-        # reproducible, auditable release, pin this to your own `--disable-gpl`
-        # libav build and verify its checksum (see PACKAGING.md). The guards below
-        # fail the job loudly if the download or archive layout is unexpected.
+        # NOTE: a third-party prebuilt, for *dev* binaries: one dated build, checked
+        # against its SHA-256, because this job can hold the signing secrets. BtbN
+        # keeps the last build of each month for two years; to update, take a newer
+        # one within the range `ffmpeg-the-third` supports and change both lines.
+        # For a real release, point this at your own `--disable-gpl` libav build
+        # (see PACKAGING.md). The guards below fail the job loudly if the download
+        # or archive layout is unexpected.
         run: |
           set -euo pipefail
           choco install -y llvm
-          url="https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl-shared.zip"
+          url="https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n9.1-7-gb19b76de55-win64-lgpl-shared-9.1.zip"
+          sha256="6a8af335105d39a89a4314b03d913e5e2d37a54301ba3c88e9d4a02b04fdced7"
           curl -fL -o ffmpeg.zip "$url" || { echo "::error::failed to download libav from $url"; exit 1; }
+          echo "$sha256  ffmpeg.zip" | sha256sum -c - || { echo "::error::libav download does not match its checksum"; exit 1; }
           7z x ffmpeg.zip -offmpeg-dist
-          FF=$(echo "$(pwd)"/ffmpeg-dist/ffmpeg-*-lgpl-shared)
+          # A Windows path (D:/…): cargo and link.exe can't read bash's /d/… form.
+          FF=$(cygpath -m "$(pwd)"/ffmpeg-dist/ffmpeg-*-lgpl-shared*)
           if [ ! -f "$FF/bin/ffmpeg.exe" ]; then
             echo "::error::unexpected libav archive layout (no bin/ffmpeg.exe under $FF)"; exit 1
           fi
@@ -97,6 +101,9 @@ jobs:
           echo 'LIBCLANG_PATH=C:\Program Files\LLVM\bin' >> "$GITHUB_ENV"
       - name: Build the CLI
         run: cargo build --release -p subomatic-cli --target ${{ matrix.target }}
+      - name: Check that it starts (libav loads)
+        shell: bash
+        run: target/${{ matrix.target }}/release/subomatic --version
       # Optional: sign + notarize the macOS binary with the StarData Developer ID
       # cert (the configured Apple team). Skipped unless the APPLE_* secrets are set. A bare
       # executable can't be stapled, so we notarize a zip of it — Apple records
